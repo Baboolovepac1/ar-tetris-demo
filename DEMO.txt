@@ -1,0 +1,99 @@
+AR TETRIS — KỊCH BẢN DEMO
+
+1. APK Android
+
+Mở thư mục AR-Tetris-master bằng Unity 6000.3.24f1 với Android Build Support,
+SDK, NDK và OpenJDK. Chuyển Build Target sang Android rồi chọn
+AR Tetris > Build Demo APK. File nằm ở Builds/Android/ARTetris-Demo.apk.
+Gói com.group29.artetris.demo có thể cài cạnh bản ARTetris cũ.
+
+2. Docker trên máy tính
+
+Chạy trong thư mục AR-Tetris-master sau khi Docker Desktop đã khởi động:
+
+    docker compose up --build -d --wait
+    docker compose ps
+    curl.exe http://127.0.0.1:8765/health
+
+Mở http://127.0.0.1:8765/docs để xem API. Hai container là API FastAPI
+và PostgreSQL. Dùng docker compose down để dừng và giữ dữ liệu trong volume.
+Chỉ cần đổi ARTETRIS_DEMO_PORT nếu cổng 8765 đã được dùng.
+
+3. Railway
+
+Backend demo đã được triển khai. Dùng URL này trong app:
+
+    https://leaderboard-production-116b9242.up.railway.app
+
+Kiểm tra kết nối: https://leaderboard-production-116b9242.up.railway.app/health
+Các bước dưới đây dùng khi cần dựng lại backend trên Railway.
+
+a. Đăng nhập tại https://railway.com/new, chọn Empty Project và đặt tên
+   AR Tetris Demo.
+b. Trên Project Canvas chọn New > Database > PostgreSQL. Tạo thêm một Empty
+   Service tên Leaderboard. Trong Variables của Leaderboard thêm biến
+   DATABASE_URL với giá trị ${{Postgres.DATABASE_URL}}. Thay Postgres bằng
+   đúng tên service PostgreSQL nếu tên khác. Giữ database trong mạng riêng.
+c. Nếu chưa có Railway CLI trên Windows, có thể dùng npm:
+
+       npm install -g @railway/cli
+       railway login
+       railway link
+       railway up ./cloud --path-as-root --service Leaderboard
+
+   Chạy các lệnh từ thư mục AR-Tetris-master. Khi link, chọn đúng project và
+   environment. Lệnh chỉ upload thư mục cloud, nơi có Dockerfile mới.
+d. Trong Leaderboard > Settings > Networking, chọn Generate Domain. Mở
+   https://<domain>/health và chờ status ok. Nếu cần, đặt Healthcheck Path
+   thành /health trong Settings. Khi nhập vào app, dùng URL gốc HTTPS
+   (không kèm /health hay /docs).
+
+Tài liệu Railway
+https://docs.railway.com/cli/deploying
+https://docs.railway.com/databases/postgresql
+https://docs.railway.com/networking/domains/working-with-domains
+
+4. Trình diễn trên Android
+
+a. Mở ARTetris Demo, chọn Classic > Easy, điều khiển bằng cảm ứng,
+   xóa một hàng để có điểm và chơi đến Game Over.
+b. Chọn Cloud leaderboard. Bản demo 1.1 đã có sẵn URL Railway ở bước 3.
+   Bấm Submit score rồi Refresh. Đối chiếu mã Player-xxxxxx trên màn hình
+   với dòng trong bảng xếp hạng. URL được lưu sau lần sử dụng đầu tiên.
+   Có thể mở /docs trên máy tính, gọi GET /v1/leaderboard với board=2d-easy
+   để thấy điểm thật từ điện thoại. Mỗi thiết bị giữ điểm tốt nhất trong
+   từng nhóm 2D/AR và độ khó. Sprint và Puzzle giữ thống kê riêng trong app.
+c. Từ Home, vào Chế độ AR và cấp quyền camera. Quét mặt bàn hoặc sàn có
+   đủ ánh sáng và họa tiết. Hướng tâm màn hình vào vùng được tô sáng.
+   Khi thấy “Đã ngắm đúng”, bấm Đặt bàn và chọn Dễ hoặc Thường.
+   Chơi vài lượt để thấy chỉ số AI · Rủi ro đổi khi các khối được khóa vào
+   lưới. Chỉ số cũng có trong chế độ 2D Cổ điển ở mức Dễ và Thường.
+   Ảnh camera dùng để theo dõi AR. Model đọc trạng thái lưới trò chơi.
+   Hard có thêm hình nên không dùng model này.
+
+5. Giải thích mô hình và bằng chứng chấm điểm
+
+Model là MLP 20–24–12–1, hai lớp ẩn ReLU và đầu ra sigmoid. Đầu vào là
+chiều cao và số ô rỗng bên dưới khối ở mỗi cột. Mục tiêu là ước lượng
+chỉ số rủi ro thua trong 5 quân tiếp theo theo dữ liệu mô phỏng.
+Trọng số đóng gói trong APK và Unity chạy suy luận trên thiết bị.
+Menu AR Tetris > Verify Board Risk Model trong Unity chạy suy luận với
+hai lưới kiểm tra. Build APK sẽ dừng nếu không tải được model hoặc các
+kết quả không nằm trong khoảng dự kiến.
+
+Huấn luyện lại bằng python ml/train_risk.py sau khi cài NumPy. Kết quả
+được ghi vào BoardRiskModel.json. Lần huấn luyện này dùng 37.631 bàn
+huấn luyện và 8.662 bàn kiểm tra từ các ván mô phỏng độc lập. Accuracy
+95,95%, recall lớp rủi ro 86,00%, specificity 98,03%. Các số này đo
+trên mô phỏng. Chỉ số trong game là ước lượng theo model của demo.
+
+Chuẩn bị ảnh hoặc video thể hiện đủ 5 phần:
+  - 2D: chơi bằng cảm ứng, xóa hàng và cập nhật điểm.
+  - AR + Deep learning: đặt bàn lên mặt phẳng thật và hiển thị AI risk.
+  - Mobile: cài và mở APK trên điện thoại Android.
+  - Cloud I/O: Submit score và Refresh bảng xếp hạng trên Railway.
+  - Docker: docker compose ps hiện API và PostgreSQL đều healthy.
+
+Trước buổi demo, mở /health để kiểm tra Railway và chơi thử cả hai chế độ
+trên điện thoại. Mang theo APK và video quay thật để có thể trình chiếu
+khi điều kiện ánh sáng hoặc kết nối mạng tại lớp thay đổi.

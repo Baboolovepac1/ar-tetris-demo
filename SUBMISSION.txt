@@ -1,0 +1,29 @@
+AR TETRIS DEMO 1.1 — HỒ SƠ NỘP BÀI
+
+Đọc DEMO.txt trước khi trình bày. Trình tự gợi ý trong khoảng 3 phút:
+
+1. Unity 2D. Chơi Cổ điển > Dễ, di chuyển và xoay khối bằng cảm ứng,
+   xóa một hàng và chỉ vị trí điểm số.
+2. Mobile deployment. Giới thiệu APK Android ARM64 và máy thật dùng demo.
+3. Cloud I/O. Kết thúc ván, mở Cloud leaderboard, chọn Submit score và
+   Refresh. Mở endpoint leaderboard trên máy tính để đối chiếu kết quả:
+   https://leaderboard-production-116b9242.up.railway.app/v1/leaderboard?board=2d-easy&limit=5
+4. AR + deep learning. Mở Chế độ AR, ngắm mặt phẳng, bấm Đặt bàn rồi chọn
+   độ khó. Cho thấy chỉ số AI · Rủi ro cập nhật sau mỗi khối được thả.
+   Trình bày mô hình MLP 20–24–12–1, đọc lưới 10 cột và ước lượng khả năng
+   thua trong 5 quân tiếp theo. Mô hình chạy trên điện thoại. Có thể mở
+   2D Cổ điển > Dễ để minh họa riêng chỉ số AI khi không thuận tiện quét AR.
+5. Docker. Chạy docker compose ps để hiện hai service local. Giải thích
+   Railway chạy API từ cùng Dockerfile và kết nối PostgreSQL trên cloud.
+
+Các file dùng để minh chứng và tái tạo kết quả:
+
+  Assets/Tetris Template/Scenes/GamePlay.unity, AR.unity
+  Assets/Tetris Template/Scripts/Gameplay/BoardRiskModel.cs
+  Assets/Tetris Template/Resources/BoardRiskModel.json
+  ml/train_risk.py
+  cloud/Dockerfile, cloud/app.py, compose.yaml
+
+Chỉ số 95,95% accuracy trong DEMO.txt được đo trên dữ liệu mô phỏng.
+Video nộp bài cần thể hiện đặt bàn AR trên mặt phẳng thật và luồng cập nhật
+điểm. Kiểm tra tên tập tin, thời lượng và định dạng video theo yêu cầu lớp.
